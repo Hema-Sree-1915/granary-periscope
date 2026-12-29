@@ -108,8 +108,12 @@
         this.y += (input.pointer.y - this.y) * lerp;
       }
 
-      this.x = Math.max(this.radius * 0.4, Math.min(GAME_WIDTH - this.radius * 0.4, this.x));
-      this.y = Math.max(this.radius * 0.4, Math.min(GAME_HEIGHT - this.radius * 0.4, this.y));
+      const minX = 48;
+      const maxX = GAME_WIDTH - 48;
+      const minY = 108;
+      const maxY = 480;
+      this.x = Math.max(minX, Math.min(maxX, this.x));
+      this.y = Math.max(minY, Math.min(maxY, this.y));
 
       if (this.scanTimer > 0) {
         this.scanTimer = Math.max(0, this.scanTimer - dt);
@@ -341,44 +345,137 @@
 
     render(ctx) {
       const cfg = this.config;
-      const bg = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
-      bg.addColorStop(0, cfg.bgTop);
-      bg.addColorStop(0.65, cfg.bgMid);
-      bg.addColorStop(1, cfg.bgBottom);
+      const t = this.time;
+
+      // Colourful multi-stop gradient sky/backdrop
+      const bg = ctx.createLinearGradient(0, 0, GAME_WIDTH * 0.25, GAME_HEIGHT);
+      if (cfg.theme === "harvest") {
+        bg.addColorStop(0, "#2e1c0a");
+        bg.addColorStop(0.5, "#543211");
+        bg.addColorStop(1, "#1a1006");
+      } else if (cfg.theme === "mechanical") {
+        bg.addColorStop(0, "#0f1b2e");
+        bg.addColorStop(0.55, "#1f3454");
+        bg.addColorStop(1, "#101622");
+      } else if (cfg.theme === "neon") {
+        bg.addColorStop(0, "#1a0836");
+        bg.addColorStop(0.5, "#3b1168");
+        bg.addColorStop(1, "#091a2e");
+      } else {
+        bg.addColorStop(0, "#241018");
+        bg.addColorStop(0.5, "#422710");
+        bg.addColorStop(1, "#120b06");
+      }
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
-      // Theme-specific background details
-      if (cfg.theme === "neon") {
-        ctx.strokeStyle = "rgba(0, 245, 212, 0.12)";
-        ctx.lineWidth = 1;
-        for (let gx = 0; gx < GAME_WIDTH; gx += 48) {
+      // Subtle architectural grid pattern
+      ctx.save();
+      ctx.strokeStyle =
+        cfg.theme === "neon"
+          ? "rgba(0, 245, 212, 0.16)"
+          : cfg.theme === "mechanical"
+            ? "rgba(122, 162, 247, 0.12)"
+            : "rgba(255, 224, 138, 0.07)";
+      ctx.lineWidth = 1;
+      const gridOffset = cfg.theme === "neon" ? (t * 24) % 48 : 0;
+      for (let gx = 0; gx < GAME_WIDTH; gx += 48) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, GAME_HEIGHT);
+        ctx.stroke();
+      }
+      for (let gy = gridOffset; gy < GAME_HEIGHT; gy += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(GAME_WIDTH, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // World-specific animated background decorations
+      ctx.save();
+      if (cfg.theme === "harvest") {
+        for (let i = 0; i < 3; i++) {
+          const beamX = 180 + i * 280 + Math.sin(t * 0.6 + i) * 18;
+          const beamGrad = ctx.createLinearGradient(beamX, 0, beamX + 80, GAME_HEIGHT);
+          beamGrad.addColorStop(0, "rgba(255, 224, 138, 0.16)");
+          beamGrad.addColorStop(1, "rgba(255, 224, 138, 0)");
+          ctx.fillStyle = beamGrad;
           ctx.beginPath();
-          ctx.moveTo(gx, 0);
-          ctx.lineTo(gx, GAME_HEIGHT);
-          ctx.stroke();
+          ctx.moveTo(beamX, 0);
+          ctx.lineTo(beamX + 90, 0);
+          ctx.lineTo(beamX + 170, GAME_HEIGHT);
+          ctx.lineTo(beamX + 40, GAME_HEIGHT);
+          ctx.closePath();
+          ctx.fill();
         }
-        for (let gy = 0; gy < GAME_HEIGHT; gy += 48) {
+        ctx.strokeStyle = "rgba(227, 179, 65, 0.35)";
+        ctx.lineWidth = 2;
+        for (let wx = 30; wx < GAME_WIDTH; wx += 28) {
+          const sway = Math.sin(t * 2 + wx * 0.05) * 6;
           ctx.beginPath();
-          ctx.moveTo(0, gy);
-          ctx.lineTo(GAME_WIDTH, gy);
+          ctx.moveTo(wx, 490);
+          ctx.quadraticCurveTo(wx + sway, 465, wx + sway * 1.4, 445);
           ctx.stroke();
         }
       } else if (cfg.theme === "mechanical") {
-        ctx.strokeStyle = "rgba(122, 162, 247, 0.14)";
+        const gears = [
+          { x: 220, y: 230, r: 58, speed: 0.7 },
+          { x: 480, y: 200, r: 72, speed: -0.5 },
+          { x: 740, y: 250, r: 52, speed: 0.9 },
+        ];
+        ctx.strokeStyle = "rgba(122, 162, 247, 0.28)";
         ctx.lineWidth = 3;
-        for (const cx of [240, 480, 720]) {
+        for (const g of gears) {
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          ctx.rotate(t * g.speed);
           ctx.beginPath();
-          ctx.arc(cx, 260, 56, 0, Math.PI * 2);
+          ctx.arc(0, 0, g.r, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * (g.r - 10), Math.sin(ang) * (g.r - 10));
+            ctx.lineTo(Math.cos(ang) * (g.r + 10), Math.sin(ang) * (g.r + 10));
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      } else if (cfg.theme === "neon") {
+        for (let i = 0; i < 6; i++) {
+          const px = 110 + i * 150;
+          const py = 180 + Math.sin(t * 1.5 + i) * 28;
+          ctx.strokeStyle = i % 2 === 0 ? "rgba(0, 245, 212, 0.4)" : "rgba(255, 42, 133, 0.4)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px, py - 22);
+          ctx.lineTo(px + 18, py);
+          ctx.lineTo(px, py + 22);
+          ctx.lineTo(px - 18, py);
+          ctx.closePath();
           ctx.stroke();
         }
       } else if (cfg.theme === "fortress") {
-        ctx.fillStyle = "rgba(255, 224, 138, 0.08)";
-        for (let bx = 60; bx < GAME_WIDTH; bx += 120) {
-          ctx.fillRect(bx, 60, 48, 30);
+        ctx.fillStyle = "rgba(255, 224, 138, 0.14)";
+        for (let bx = 40; bx < GAME_WIDTH; bx += 110) {
+          ctx.fillRect(bx, 54, 46, 36);
+        }
+        for (let tx = 140; tx < GAME_WIDTH; tx += 220) {
+          const pulse = 0.22 + Math.sin(t * 4 + tx) * 0.08;
+          const torch = ctx.createRadialGradient(tx, 160, 4, tx, 160, 58);
+          torch.addColorStop(0, `rgba(255, 224, 138, ${pulse})`);
+          torch.addColorStop(1, "rgba(255, 160, 40, 0)");
+          ctx.fillStyle = torch;
+          ctx.beginPath();
+          ctx.arc(tx, 160, 58, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
+      ctx.restore();
 
+      // Architectural beams & silos
       ctx.fillStyle = cfg.beamColor;
       for (let x = 80; x < GAME_WIDTH; x += 200) {
         ctx.fillRect(x, 0, 22, GAME_HEIGHT);
