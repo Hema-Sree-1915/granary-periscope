@@ -7,9 +7,42 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="game-shell">
-    <canvas id="gameCanvas" width="960" height="570" aria-label="Granary Periscope Game Canvas"></canvas>
-  </main>
+  <div class="app-layout">
+    <header class="site-header">
+      <div class="header-brand">
+        <span class="brand-badge">OPTICAL SURVEILLANCE</span>
+        <h1 class="golden-title">GRANARY PERISCOPE</h1>
+      </div>
+      <div class="header-meta">
+        <span class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          SYSTEM READY
+        </span>
+      </div>
+    </header>
+
+    <main class="game-stage">
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" width="960" height="570" aria-label="Granary Periscope Game Canvas"></canvas>
+      </div>
+    </main>
+
+    <section class="info-sections" aria-label="Game Controls and Briefing">
+      <div class="info-card">
+        <h2>Controls</h2>
+        <ul class="controls-list">
+          <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> or <kbd>Mouse</kbd> &mdash; Aim Periscope</li>
+          <li><kbd>Space</kbd> or <kbd>Click</kbd> &mdash; Pulse Scan</li>
+          <li><kbd>P</kbd> / <kbd>Esc</kbd> &mdash; Pause</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h2>Mission Briefing</h2>
+        <p>Sweep the granary interior through the periscope lens and pulse-scan all storage markers.</p>
+      </div>
+    </section>
+  </div>
+
   <script src="game.js"></script>
 </body>
 </html>
