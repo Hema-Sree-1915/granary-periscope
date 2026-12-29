@@ -10,6 +10,7 @@
     PAUSED: "PAUSED",
     LEVEL_COMPLETE: "LEVEL_COMPLETE",
     BOSS_INTRO: "BOSS_INTRO",
+    VICTORY: "VICTORY",
     GAME_OVER: "GAME_OVER",
   };
 
@@ -700,6 +701,18 @@
       return false;
     }
 
+    isLaserAlignedWithBoss() {
+      if (!this.boss || this.boss.hp <= 0) return false;
+      const dx = Math.cos(this.prism.angle);
+      const dy = Math.sin(this.prism.angle);
+      const vx = this.boss.x - this.prism.x;
+      const vy = this.boss.y - this.prism.y;
+      const proj = vx * dx + vy * dy;
+      if (proj <= 0) return false;
+      const perpDist = Math.abs(vx * dy - vy * dx);
+      return perpDist <= this.boss.r * 1.1;
+    }
+
     getAlignedChute() {
       const dx = Math.cos(this.prism.angle);
       const dy = Math.sin(this.prism.angle);
@@ -1277,6 +1290,18 @@
         });
       }
 
+      this.victoryScreen = document.getElementById("legendaryVictoryScreen");
+      this.victoryScore = document.getElementById("victoryScore");
+      this.playAgainBtn = document.getElementById("playAgainBtn");
+      if (this.playAgainBtn) {
+        this.playAgainBtn.addEventListener("click", () => {
+          if (this.victoryScreen) {
+            this.victoryScreen.classList.add("is-hidden");
+          }
+          this.startAdventure();
+        });
+      }
+
       this.resetStats();
     }
 
@@ -1564,6 +1589,27 @@
         if (this.lives <= 0) {
           this.state = GameState.GAME_OVER;
           return;
+        }
+      }
+
+      if (this.input.wasPressed("Enter") && this.world.isLaserAlignedWithBoss()) {
+        if (this.world.damageBossAt(this.world.boss.x, this.world.boss.y, 60)) {
+          this.score += 200;
+          if (this.world.boss && this.world.boss.hp <= 0) {
+            this.score += 1000;
+            this.playVictorySound();
+            this.updateHUD();
+            if (this.victoryScore) {
+              this.victoryScore.textContent = `Final Score: ${this.score}`;
+            }
+            if (this.victoryScreen) {
+              this.victoryScreen.classList.remove("is-hidden");
+            }
+            this.state = GameState.VICTORY;
+            return;
+          }
+          this.playDamageSound();
+          this.updateHUD();
         }
       }
 
