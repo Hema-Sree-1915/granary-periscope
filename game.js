@@ -338,6 +338,8 @@
       this.deliveryEffects = [];
       this.damageParticles = [];
       this.dashParticles = [];
+      this.victoryParticles = [];
+      this.victoryTimer = 0;
       this.prism = {
         x: GAME_WIDTH / 2,
         y: GAME_HEIGHT / 2 - 15,
@@ -508,6 +510,40 @@
         if (p.age >= p.duration) {
           this.dashParticles.splice(i, 1);
         }
+      }
+
+      for (let i = this.victoryParticles.length - 1; i >= 0; i--) {
+        const p = this.victoryParticles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 120 * dt;
+        p.age += dt;
+        if (p.age >= p.duration) {
+          this.victoryParticles.splice(i, 1);
+        }
+      }
+
+      if (this.victoryTimer > 0) {
+        this.victoryTimer = Math.max(0, this.victoryTimer - dt);
+      }
+    }
+
+    spawnVictoryExplosion() {
+      this.victoryTimer = 1.8;
+      const colors = ["#ffe08a", "#00f5d4", "#c77dff", "#60a5fa", "#fb923c", "#f472b6"];
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2 + Math.random() * 0.2;
+        const spd = 110 + Math.random() * 190;
+        this.victoryParticles.push({
+          x: GAME_WIDTH / 2,
+          y: GAME_HEIGHT / 2 - 20,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 60,
+          r: 3 + Math.random() * 3.5,
+          color: colors[i % colors.length],
+          age: 0,
+          duration: 1.1 + Math.random() * 0.4,
+        });
       }
     }
 
@@ -989,6 +1025,33 @@
         ctx.restore();
       }
 
+      // Victory colourful particle explosion & banner
+      for (const p of this.victoryParticles) {
+        const alpha = 1 - p.age / p.duration;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (this.victoryTimer > 0) {
+        const alpha = Math.min(1, this.victoryTimer);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffe08a";
+        ctx.shadowColor = "#e3b341";
+        ctx.shadowBlur = 18;
+        ctx.font = "900 32px system-ui, sans-serif";
+        ctx.fillText("LEVEL COMPLETE!", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 50);
+        ctx.restore();
+      }
+
       // Red Mechanical Guards
       for (const enemy of this.enemies) {
         ctx.save();
@@ -1129,6 +1192,8 @@
       this.chuteA = { delivered: 0, target: 6 };
       this.chuteB = { delivered: 0, target: 6 };
       this.world.setWorld(this.level - 1);
+      this.world.spawnVictoryExplosion();
+      this.playVictorySound();
       this.updateHUD();
     }
 
@@ -1168,6 +1233,48 @@
 
       if (deliveryText) deliveryText.textContent = `${totalPct}%`;
       if (deliveryBar) deliveryBar.style.width = `${totalPct}%`;
+    }
+
+    playTone(freqStart, freqEnd, duration, type = "sine", vol = 0.08) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this.audioCtx) {
+          this.audioCtx = new AudioCtx();
+        }
+        const now = this.audioCtx.currentTime;
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        if (freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      } catch {
+        // Ignore audio errors when blocked by browser policy
+      }
+    }
+
+    playGrainSound() {
+      this.playTone(520, 780, 0.12, "sine", 0.07);
+    }
+
+    playDeliverySound() {
+      this.playTone(440, 880, 0.22, "triangle", 0.09);
+    }
+
+    playDamageSound() {
+      this.playTone(180, 75, 0.25, "sawtooth", 0.09);
+    }
+
+    playVictorySound() {
+      this.playTone(523.25, 1046.5, 0.38, "triangle", 0.1);
     }
 
     playDashSound() {
@@ -1273,6 +1380,7 @@
         this.score += touchedGrain * 25 * this.combo;
         this.combo = Math.min(this.maxCombo, this.combo + 1);
         this.comboTimer = this.comboDuration;
+        this.playGrainSound();
         this.updateHUD();
       }
 
@@ -1290,6 +1398,7 @@
         this.lives = Math.max(0, this.lives - 1);
         this.invulnTimer = 1.25;
         this.world.spawnDamageParticles(this.periscope.x, this.periscope.y);
+        this.playDamageSound();
         this.updateHUD();
         if (this.lives <= 0) {
           this.state = GameState.GAME_OVER;
@@ -1309,6 +1418,7 @@
             this.collectedGrain -= deliveredNow;
             this.score += deliveredNow * 100;
             this.world.spawnDeliveryEffect(chute.id, deliveredNow);
+            this.playDeliverySound();
             this.updateHUD();
 
             if (this.chuteA.delivered >= this.chuteA.target && this.chuteB.delivered >= this.chuteB.target) {
