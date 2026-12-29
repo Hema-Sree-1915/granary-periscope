@@ -172,8 +172,67 @@
     }
   }
 
+  const WORLDS = [
+    {
+      name: "GOLDEN HARVEST",
+      bgTop: "#1b160d",
+      bgMid: "#2a2112",
+      bgBottom: "#141009",
+      accent: "#e3b341",
+      siloColor: "#3a2e19",
+      beamColor: "#141009",
+      enemyCount: 2,
+      enemySpeed: 95,
+      enemyColor: "#ff7b54",
+      theme: "harvest",
+    },
+    {
+      name: "MECHANICAL MADNESS",
+      bgTop: "#14181f",
+      bgMid: "#222834",
+      bgBottom: "#0f1217",
+      accent: "#7aa2f7",
+      siloColor: "#2d3545",
+      beamColor: "#10141b",
+      enemyCount: 4,
+      enemySpeed: 135,
+      enemyColor: "#f7768e",
+      theme: "mechanical",
+    },
+    {
+      name: "NEON PRISM RUSH",
+      bgTop: "#120b24",
+      bgMid: "#1e113a",
+      bgBottom: "#0b0716",
+      accent: "#00f5d4",
+      siloColor: "#2a1852",
+      beamColor: "#0e081c",
+      enemyCount: 6,
+      enemySpeed: 170,
+      enemyColor: "#ff2a85",
+      theme: "neon",
+    },
+    {
+      name: "GOLDEN FORTRESS",
+      bgTop: "#18130a",
+      bgMid: "#2b200e",
+      bgBottom: "#0d0a05",
+      accent: "#ffe08a",
+      siloColor: "#3d2d12",
+      beamColor: "#120d06",
+      enemyCount: 8,
+      enemySpeed: 205,
+      enemyColor: "#ff4d4d",
+      theme: "fortress",
+    },
+  ];
+
   class GranaryWorld {
     constructor() {
+      this.worldIndex = 0;
+      this.config = WORLDS[0];
+      this.time = 0;
+
       this.dustMotes = Array.from({ length: 42 }, () => ({
         x: Math.random() * GAME_WIDTH,
         y: Math.random() * GAME_HEIGHT,
@@ -189,7 +248,28 @@
       ];
 
       this.grainNodes = [];
+      this.enemies = [];
+      this.setWorld(0);
+    }
+
+    setWorld(index) {
+      this.worldIndex = Math.min(index, WORLDS.length - 1);
+      this.config = WORLDS[this.worldIndex];
       this.spawnGrainNodes(6);
+      this.spawnEnemies(this.config.enemyCount, this.config.enemySpeed);
+    }
+
+    spawnEnemies(count, speed) {
+      this.enemies = Array.from({ length: count }, (_, i) => {
+        const angle = (i / Math.max(1, count)) * Math.PI * 2;
+        return {
+          x: 150 + ((i * 140) % 660),
+          y: 130 + ((i * 95) % 280),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: 13,
+        };
+      });
     }
 
     spawnGrainNodes(count) {
@@ -201,6 +281,7 @@
     }
 
     update(dt) {
+      this.time += dt;
       for (const mote of this.dustMotes) {
         mote.x += mote.vx * dt;
         mote.y += mote.vy * dt;
@@ -211,6 +292,22 @@
         if (mote.x < 0) mote.x = GAME_WIDTH;
         if (mote.x > GAME_WIDTH) mote.x = 0;
       }
+
+      for (const enemy of this.enemies) {
+        enemy.x += enemy.vx * dt;
+        enemy.y += enemy.vy * dt;
+        if (enemy.x < 40 || enemy.x > GAME_WIDTH - 40) enemy.vx *= -1;
+        if (enemy.y < 100 || enemy.y > 470) enemy.vy *= -1;
+      }
+    }
+
+    checkEnemyCollision(x, y) {
+      for (const enemy of this.enemies) {
+        if (Math.hypot(enemy.x - x, enemy.y - y) <= enemy.r + 14) {
+          return true;
+        }
+      }
+      return false;
     }
 
     interactAt(x, y, radius) {
@@ -243,20 +340,52 @@
     }
 
     render(ctx) {
+      const cfg = this.config;
       const bg = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
-      bg.addColorStop(0, "#19202b");
-      bg.addColorStop(0.65, "#232a33");
-      bg.addColorStop(1, "#16191f");
+      bg.addColorStop(0, cfg.bgTop);
+      bg.addColorStop(0.65, cfg.bgMid);
+      bg.addColorStop(1, cfg.bgBottom);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
-      ctx.fillStyle = "#12161d";
+      // Theme-specific background details
+      if (cfg.theme === "neon") {
+        ctx.strokeStyle = "rgba(0, 245, 212, 0.12)";
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < GAME_WIDTH; gx += 48) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, GAME_HEIGHT);
+          ctx.stroke();
+        }
+        for (let gy = 0; gy < GAME_HEIGHT; gy += 48) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(GAME_WIDTH, gy);
+          ctx.stroke();
+        }
+      } else if (cfg.theme === "mechanical") {
+        ctx.strokeStyle = "rgba(122, 162, 247, 0.14)";
+        ctx.lineWidth = 3;
+        for (const cx of [240, 480, 720]) {
+          ctx.beginPath();
+          ctx.arc(cx, 260, 56, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (cfg.theme === "fortress") {
+        ctx.fillStyle = "rgba(255, 224, 138, 0.08)";
+        for (let bx = 60; bx < GAME_WIDTH; bx += 120) {
+          ctx.fillRect(bx, 60, 48, 30);
+        }
+      }
+
+      ctx.fillStyle = cfg.beamColor;
       for (let x = 80; x < GAME_WIDTH; x += 200) {
         ctx.fillRect(x, 0, 22, GAME_HEIGHT);
       }
       ctx.fillRect(0, 90, GAME_WIDTH, 16);
 
-      ctx.fillStyle = "#2b323c";
+      ctx.fillStyle = cfg.siloColor;
       ctx.fillRect(140, 170, 140, 320);
       ctx.fillRect(410, 130, 140, 360);
       ctx.fillRect(680, 190, 140, 300);
@@ -301,6 +430,18 @@
         ctx.beginPath();
         ctx.arc(mote.x, mote.y, mote.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Enemies
+      for (const enemy of this.enemies) {
+        ctx.save();
+        ctx.fillStyle = this.config.enemyColor;
+        ctx.shadowColor = this.config.enemyColor;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(enemy.x, enemy.y, enemy.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     }
   }
@@ -352,8 +493,10 @@
       this.score = 0;
       this.level = 1;
       this.lives = 3;
+      this.invulnTimer = 0;
       this.chuteA = { delivered: 0, target: 5 };
       this.chuteB = { delivered: 0, target: 5 };
+      this.world.setWorld(0);
       this.updateHUD();
     }
 
@@ -363,7 +506,7 @@
       const nextTarget = 5 + (this.level - 1) * 2;
       this.chuteA = { delivered: 0, target: nextTarget };
       this.chuteB = { delivered: 0, target: nextTarget };
-      this.world.spawnGrainNodes(6);
+      this.world.setWorld(this.level - 1);
       this.updateHUD();
     }
 
@@ -442,6 +585,18 @@
       this.world.update(dt);
       this.periscope.update(dt, this.input);
 
+      if (this.invulnTimer > 0) {
+        this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      } else if (this.world.checkEnemyCollision(this.periscope.x, this.periscope.y)) {
+        this.lives = Math.max(0, this.lives - 1);
+        this.invulnTimer = 1.25;
+        this.updateHUD();
+        if (this.lives <= 0) {
+          this.state = GameState.GAME_OVER;
+          return;
+        }
+      }
+
       if (this.input.wasPressed("Space") || this.input.pointer.clicked) {
         this.periscope.triggerScan();
         const result = this.world.interactAt(this.periscope.x, this.periscope.y, this.periscope.radius);
@@ -475,6 +630,14 @@
 
       this.world.render(ctx);
       this.periscope.render(ctx);
+
+      // World banner
+      ctx.save();
+      ctx.fillStyle = this.world.config.accent;
+      ctx.font = "700 13px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`WORLD ${this.level}: ${this.world.config.name}`, 18, 28);
+      ctx.restore();
 
       if (this.state === GameState.PAUSED) {
         this._renderOverlay(ctx, "PAUSED", "Press P or ESC to Resume");
