@@ -1576,7 +1576,7 @@
       if (this.state === GameState.TITLE || this.state === GameState.GAME_OVER) {
         this.world.update(dt);
         if (this.input.wasPressed("Enter") || this.input.wasPressed("Space") || this.input.pointer.clicked) {
-          this.startAdventure();
+          this.restartGame();
         }
         return;
       }
@@ -1751,12 +1751,6 @@
       ctx.textAlign = "left";
       ctx.fillText(`WORLD ${this.level}: ${this.world.config.name}`, 18, 28);
       ctx.restore();
-
-      if (this.state === GameState.PAUSED) {
-        this._renderOverlay(ctx, "PAUSED", "Press P or ESC to Resume");
-      } else if (this.state === GameState.GAME_OVER) {
-        this._renderOverlay(ctx, "GAME OVER", "Press SPACE, ENTER, or Click to Restart");
-      }
     }
 
     _renderOverlay(ctx, title, subtitle) {
