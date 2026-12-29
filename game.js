@@ -234,6 +234,7 @@
       siloColor: "#3a2e19",
       beamColor: "#141009",
       enemyCount: 2,
+      hopperCount: 1,
       enemySpeed: 95,
       enemyColor: "#ff7b54",
       theme: "harvest",
@@ -247,6 +248,7 @@
       siloColor: "#2d3545",
       beamColor: "#10141b",
       enemyCount: 4,
+      hopperCount: 2,
       enemySpeed: 135,
       enemyColor: "#f7768e",
       theme: "mechanical",
@@ -260,6 +262,7 @@
       siloColor: "#2a1852",
       beamColor: "#0e081c",
       enemyCount: 6,
+      hopperCount: 3,
       enemySpeed: 170,
       enemyColor: "#ff2a85",
       theme: "neon",
@@ -273,6 +276,7 @@
       siloColor: "#3d2d12",
       beamColor: "#120d06",
       enemyCount: 8,
+      hopperCount: 4,
       enemySpeed: 205,
       enemyColor: "#ff4d4d",
       theme: "fortress",
@@ -302,6 +306,7 @@
       this.grainNodes = [];
       this.crystals = [];
       this.enemies = [];
+      this.hoppers = [];
       this.collectEffects = [];
       this.crystalParticles = [];
       this.deliveryEffects = [];
@@ -321,6 +326,20 @@
       this.spawnGrainNodes(12);
       this.spawnCrystals(3);
       this.spawnEnemies(this.config.enemyCount, this.config.enemySpeed);
+      this.spawnHoppers(this.config.hopperCount);
+    }
+
+    spawnHoppers(count) {
+      this.hoppers = Array.from({ length: count }, (_, i) => ({
+        x: 180 + i * 180,
+        y: 220 + (i % 2) * 70,
+        vx: (i % 2 === 0 ? 1 : -1) * (110 + i * 20),
+        vy: -80 - i * 25,
+        r: 17,
+        rot: 0,
+        rotSpeed: (i % 2 === 0 ? 1 : -1) * 4.2,
+        bounceFlash: 0,
+      }));
     }
 
     spawnCrystals(count = 3) {
@@ -392,6 +411,29 @@
         enemy.y += enemy.vy * dt;
         if (enemy.x < 40 || enemy.x > GAME_WIDTH - 40) enemy.vx *= -1;
         if (enemy.y < 100 || enemy.y > 470) enemy.vy *= -1;
+      }
+
+      const gravity = 420;
+      for (const h of this.hoppers) {
+        h.vy += gravity * dt;
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.rot += h.rotSpeed * dt;
+        if (h.bounceFlash > 0) h.bounceFlash = Math.max(0, h.bounceFlash - dt);
+
+        if (h.x < 50 || h.x > GAME_WIDTH - 50) {
+          h.vx *= -1;
+          h.x = Math.max(50, Math.min(GAME_WIDTH - 50, h.x));
+        }
+        if (h.y >= 470) {
+          h.y = 470;
+          h.vy = -310;
+          h.bounceFlash = 0.25;
+        }
+        if (h.y < 110) {
+          h.y = 110;
+          h.vy = Math.abs(h.vy);
+        }
       }
 
       for (let i = this.collectEffects.length - 1; i >= 0; i--) {
@@ -480,6 +522,11 @@
     checkEnemyCollision(x, y) {
       for (const enemy of this.enemies) {
         if (Math.hypot(enemy.x - x, enemy.y - y) <= enemy.r + 14) {
+          return true;
+        }
+      }
+      for (const h of this.hoppers) {
+        if (Math.hypot(h.x - x, h.y - y) <= h.r + 14) {
           return true;
         }
       }
@@ -871,6 +918,44 @@
         ctx.fillStyle = "#fecaca";
         ctx.beginPath();
         ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Mechanical Hopper Enemies (Rotating Gears)
+      for (const h of this.hoppers) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        if (h.bounceFlash > 0) {
+          ctx.strokeStyle = `rgba(251, 191, 36, ${h.bounceFlash * 3})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, h.r + 10 * (1 - h.bounceFlash * 4), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.rotate(h.rot);
+        ctx.shadowColor = "#f59e0b";
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = "#475569";
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, h.r - 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 8 gear teeth
+        for (let t = 0; t < 8; t++) {
+          const ang = (t / 8) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * (h.r - 4), Math.sin(ang) * (h.r - 4));
+          ctx.lineTo(Math.cos(ang) * (h.r + 4), Math.sin(ang) * (h.r + 4));
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
