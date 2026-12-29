@@ -349,13 +349,14 @@
 
     spawnEnemies(count, speed) {
       this.enemies = Array.from({ length: count }, (_, i) => {
-        const angle = (i / Math.max(1, count)) * Math.PI * 2;
+        const isHorizontal = i % 2 === 0;
         return {
-          x: 150 + ((i * 140) % 660),
-          y: 130 + ((i * 95) % 280),
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          r: 13,
+          x: 140 + ((i * 150) % 680),
+          y: 130 + ((i * 95) % 300),
+          vx: isHorizontal ? speed * (i % 4 === 0 ? 1 : -1) : 0,
+          vy: isHorizontal ? 0 : speed * (i % 4 === 1 ? 1 : -1),
+          r: 15,
+          phase: i * 0.9,
         };
       });
     }
@@ -839,14 +840,37 @@
         ctx.restore();
       }
 
-      // Enemies
+      // Red Mechanical Guards
       for (const enemy of this.enemies) {
         ctx.save();
-        ctx.fillStyle = this.config.enemyColor;
-        ctx.shadowColor = this.config.enemyColor;
-        ctx.shadowBlur = 12;
+        ctx.translate(enemy.x, enemy.y);
+        const pulse = 10 + Math.sin(this.time * 7 + enemy.phase) * 4;
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = pulse;
+
+        // Rotating outer mechanical ring
+        ctx.save();
+        ctx.rotate(this.time * 3 + enemy.phase);
+        ctx.strokeStyle = "#f87171";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 5]);
         ctx.beginPath();
-        ctx.arc(enemy.x, enemy.y, enemy.r, 0, Math.PI * 2);
+        ctx.arc(0, 0, enemy.r + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Red chassis & glowing core
+        ctx.fillStyle = "#b91c1c";
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, enemy.r - 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fecaca";
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
