@@ -417,6 +417,24 @@ body {
   transform: scale(0.95);
 }
 
+.rotate-group {
+  display: flex;
+  gap: 8px;
+}
+
+.rotate-btn {
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  color: #e0aaff;
+  background: rgba(199, 125, 255, 0.14);
+  border-color: rgba(199, 125, 255, 0.45);
+}
+
+.rotate-btn:active,
+.rotate-btn.is-active {
+  background: rgba(199, 125, 255, 0.35);
+}
+
 .scan-btn {
   padding: 16px 26px;
   font-size: 0.9rem;
@@ -438,7 +456,25 @@ body {
     grid-template-rows: repeat(2, 42px);
   }
 
-  .scan-btn {
+  .rotate-group {
+  display: flex;
+  gap: 8px;
+}
+
+.rotate-btn {
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  color: #e0aaff;
+  background: rgba(199, 125, 255, 0.14);
+  border-color: rgba(199, 125, 255, 0.45);
+}
+
+.rotate-btn:active,
+.rotate-btn.is-active {
+  background: rgba(199, 125, 255, 0.35);
+}
+
+.scan-btn {
     padding: 14px 18px;
   }
 }

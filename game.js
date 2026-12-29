@@ -291,6 +291,12 @@
       this.enemies = [];
       this.collectEffects = [];
       this.crystalParticles = [];
+      this.prism = {
+        x: GAME_WIDTH / 2,
+        y: GAME_HEIGHT / 2 - 15,
+        angle: -Math.PI / 2,
+        rotationSpeed: 2.4,
+      };
       this.setWorld(0);
     }
 
@@ -347,8 +353,12 @@
       }));
     }
 
-    update(dt) {
+    update(dt, input) {
       this.time += dt;
+      if (input) {
+        if (input.isDown("KeyQ")) this.prism.angle -= this.prism.rotationSpeed * dt;
+        if (input.isDown("KeyE")) this.prism.angle += this.prism.rotationSpeed * dt;
+      }
       for (const mote of this.dustMotes) {
         mote.x += mote.vx * dt;
         mote.y += mote.vy * dt;
@@ -696,6 +706,51 @@
         ctx.fill();
       }
 
+      // Central Rotating Energy Prism & Laser Beam
+      ctx.save();
+      const px = this.prism.x;
+      const py = this.prism.y;
+      const ang = this.prism.angle;
+      const beamLen = 560;
+      const bx = px + Math.cos(ang) * beamLen;
+      const by = py + Math.sin(ang) * beamLen;
+
+      // Laser beam glow
+      ctx.strokeStyle = "rgba(0, 245, 212, 0.28)";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      // Laser beam core
+      ctx.strokeStyle = "#00f5d4";
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = "#00f5d4";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      // Rotating prism body
+      ctx.translate(px, py);
+      ctx.rotate(ang);
+      ctx.shadowColor = "#c77dff";
+      ctx.shadowBlur = 16 + Math.sin(this.time * 5) * 4;
+      ctx.fillStyle = "rgba(199, 125, 255, 0.35)";
+      ctx.strokeStyle = "#e0aaff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(0, 15);
+      ctx.lineTo(-18, 0);
+      ctx.lineTo(0, -15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
       // Enemies
       for (const enemy of this.enemies) {
         ctx.save();
@@ -872,7 +927,7 @@
         return;
       }
 
-      this.world.update(dt);
+      this.world.update(dt, this.input);
       this.periscope.update(dt, this.input);
 
       const touchedGrain = this.world.collectByTouch(this.periscope.x, this.periscope.y);
