@@ -8,6 +8,7 @@
     TITLE: "TITLE",
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
+    LEVEL_COMPLETE: "LEVEL_COMPLETE",
     GAME_OVER: "GAME_OVER",
   };
 
@@ -1158,6 +1159,15 @@
         this.startBtn.addEventListener("click", () => this.startAdventure());
       }
 
+      this.completeScreen = document.getElementById("levelCompleteScreen");
+      this.completeStars = document.getElementById("completeStars");
+      this.completeBonus = document.getElementById("completeBonus");
+      this.completeNextWorld = document.getElementById("completeNextWorld");
+      this.unlockBtn = document.getElementById("unlockNextWorldBtn");
+      if (this.unlockBtn) {
+        this.unlockBtn.addEventListener("click", () => this.unlockNextWorld());
+      }
+
       this.resetStats();
     }
 
@@ -1186,14 +1196,51 @@
       this.updateHUD();
     }
 
+    showLevelComplete() {
+      const stars = Math.max(1, Math.min(3, this.lives));
+      const bonus = 250 + this.lives * 50;
+      this.score += bonus;
+      this.updateHUD();
+
+      try {
+        const prev = Number(localStorage.getItem("granary_periscope_unlocked_world") || "1");
+        localStorage.setItem("granary_periscope_unlocked_world", String(Math.max(prev, this.level + 1)));
+      } catch {
+        // Ignore storage errors
+      }
+
+      const nextWorld = WORLDS[Math.min(this.level, WORLDS.length - 1)];
+      if (this.completeStars) {
+        this.completeStars.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+      }
+      if (this.completeBonus) {
+        this.completeBonus.textContent = `Bonus Points: +${bonus}`;
+      }
+      if (this.completeNextWorld) {
+        this.completeNextWorld.textContent = `Next World: ${nextWorld.name}`;
+      }
+      if (this.completeScreen) {
+        this.completeScreen.classList.remove("is-hidden");
+      }
+
+      this.world.spawnVictoryExplosion();
+      this.playVictorySound();
+      this.state = GameState.LEVEL_COMPLETE;
+    }
+
+    unlockNextWorld() {
+      if (this.completeScreen) {
+        this.completeScreen.classList.add("is-hidden");
+      }
+      this.advanceLevel();
+      this.state = GameState.PLAYING;
+    }
+
     advanceLevel() {
       this.level += 1;
-      this.score += 250;
       this.chuteA = { delivered: 0, target: 6 };
       this.chuteB = { delivered: 0, target: 6 };
       this.world.setWorld(this.level - 1);
-      this.world.spawnVictoryExplosion();
-      this.playVictorySound();
       this.updateHUD();
     }
 
@@ -1422,7 +1469,7 @@
             this.updateHUD();
 
             if (this.chuteA.delivered >= this.chuteA.target && this.chuteB.delivered >= this.chuteB.target) {
-              this.advanceLevel();
+              this.showLevelComplete();
             }
           }
         }
@@ -1463,7 +1510,7 @@
             this.updateHUD();
 
             if (this.chuteA.delivered >= this.chuteA.target && this.chuteB.delivered >= this.chuteB.target) {
-              this.advanceLevel();
+              this.showLevelComplete();
             }
           }
         }
