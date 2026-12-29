@@ -136,6 +136,29 @@
             </button>
           </div>
         </div>
+        <div class="start-screen is-hidden" id="pauseScreen" role="dialog" aria-labelledby="pauseTitle">
+          <div class="start-content">
+            <span class="edition-badge">SYSTEM PAUSED</span>
+            <h2 class="start-title" id="pauseTitle">GAME PAUSED</h2>
+            <p class="start-description">
+              Your current shift progress is preserved. Resume when ready or restart from Level 1.
+            </p>
+            <div class="rotate-group">
+              <button type="button" class="start-btn" id="resumeGameBtn">RESUME</button>
+              <button type="button" class="start-btn" id="restartFromPauseBtn">RESTART</button>
+            </div>
+          </div>
+        </div>
+        <div class="start-screen is-hidden" id="gameOverScreen" role="dialog" aria-labelledby="gameOverTitle">
+          <div class="start-content">
+            <span class="edition-badge">SHIFT FAILED</span>
+            <h2 class="start-title" id="gameOverTitle">GAME OVER</h2>
+            <p class="start-description" id="gameOverScore">Final Score: 0</p>
+            <button type="button" class="start-btn" id="restartGameBtn">
+              RESTART ADVENTURE
+            </button>
+          </div>
+        </div>
       </div>
     </main>
 

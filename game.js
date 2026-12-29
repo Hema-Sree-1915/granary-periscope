@@ -1302,7 +1302,47 @@
         });
       }
 
+      this.pauseScreen = document.getElementById("pauseScreen");
+      this.resumeBtn = document.getElementById("resumeGameBtn");
+      this.restartFromPauseBtn = document.getElementById("restartFromPauseBtn");
+      if (this.resumeBtn) {
+        this.resumeBtn.addEventListener("click", () => this.resumeGame());
+      }
+      if (this.restartFromPauseBtn) {
+        this.restartFromPauseBtn.addEventListener("click", () => this.restartGame());
+      }
+
+      this.gameOverScreen = document.getElementById("gameOverScreen");
+      this.gameOverScore = document.getElementById("gameOverScore");
+      this.restartGameBtn = document.getElementById("restartGameBtn");
+      if (this.restartGameBtn) {
+        this.restartGameBtn.addEventListener("click", () => this.restartGame());
+      }
+
       this.resetStats();
+    }
+
+    pauseGame() {
+      if (this.state !== GameState.PLAYING) return;
+      this.state = GameState.PAUSED;
+      if (this.pauseScreen) {
+        this.pauseScreen.classList.remove("is-hidden");
+      }
+    }
+
+    resumeGame() {
+      if (this.state !== GameState.PAUSED) return;
+      if (this.pauseScreen) {
+        this.pauseScreen.classList.add("is-hidden");
+      }
+      this.state = GameState.PLAYING;
+    }
+
+    restartGame() {
+      for (const el of [this.pauseScreen, this.gameOverScreen, this.completeScreen, this.bossIntroScreen, this.victoryScreen]) {
+        if (el) el.classList.add("is-hidden");
+      }
+      this.startAdventure();
     }
 
     startAdventure() {
@@ -1542,7 +1582,11 @@
       }
 
       if (this.input.wasPressed("KeyP") || this.input.wasPressed("Escape")) {
-        this.state = this.state === GameState.PLAYING ? GameState.PAUSED : GameState.PLAYING;
+        if (this.state === GameState.PLAYING) {
+          this.pauseGame();
+        } else if (this.state === GameState.PAUSED) {
+          this.resumeGame();
+        }
       }
 
       if (this.state !== GameState.PLAYING) {
@@ -1587,6 +1631,12 @@
         this.playDamageSound();
         this.updateHUD();
         if (this.lives <= 0) {
+          if (this.gameOverScore) {
+            this.gameOverScore.textContent = `Final Score: ${this.score}`;
+          }
+          if (this.gameOverScreen) {
+            this.gameOverScreen.classList.remove("is-hidden");
+          }
           this.state = GameState.GAME_OVER;
           return;
         }
