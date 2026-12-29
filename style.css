@@ -104,7 +104,7 @@ body {
 /* Game HUD */
 .hud-panel {
   display: grid;
-  grid-template-columns: repeat(4, minmax(110px, 1fr)) 2.2fr;
+  grid-template-columns: repeat(5, minmax(95px, 1fr)) 2.2fr;
   gap: 12px;
   padding: 12px 16px;
   background: var(--bg-card);
@@ -141,6 +141,11 @@ body {
 
 .hud-lives {
   color: var(--accent-mint);
+}
+
+.hud-combo {
+  color: #e0aaff;
+  text-shadow: 0 0 12px rgba(199, 125, 255, 0.55);
 }
 
 .hud-progress-group {

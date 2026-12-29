@@ -1078,6 +1078,7 @@
       this.hudElements = {
         grain: document.getElementById("hud-grain"),
         score: document.getElementById("hud-score"),
+        combo: document.getElementById("hud-combo"),
         level: document.getElementById("hud-level"),
         lives: document.getElementById("hud-lives"),
         chuteAText: document.getElementById("hud-chute-a-text"),
@@ -1109,6 +1110,10 @@
     resetStats() {
       this.collectedGrain = 0;
       this.score = 0;
+      this.combo = 1;
+      this.maxCombo = 8;
+      this.comboTimer = 0;
+      this.comboDuration = 3.5;
       this.level = 1;
       this.lives = 3;
       this.invulnTimer = 0;
@@ -1131,6 +1136,7 @@
       const {
         grain,
         score,
+        combo,
         level,
         lives,
         chuteAText,
@@ -1143,6 +1149,7 @@
 
       if (grain) grain.textContent = String(this.collectedGrain);
       if (score) score.textContent = String(this.score);
+      if (combo) combo.textContent = `${this.combo}x`;
       if (level) level.textContent = String(this.level);
       if (lives) lives.textContent = String(this.lives);
 
@@ -1252,10 +1259,20 @@
       this.world.update(dt, this.input);
       this.periscope.update(dt, this.input);
 
+      if (this.comboTimer > 0) {
+        this.comboTimer = Math.max(0, this.comboTimer - dt);
+        if (this.comboTimer === 0 && this.combo > 1) {
+          this.combo = 1;
+          this.updateHUD();
+        }
+      }
+
       const touchedGrain = this.world.collectByTouch(this.periscope.x, this.periscope.y);
       if (touchedGrain > 0) {
         this.collectedGrain += touchedGrain;
-        this.score += touchedGrain * 25;
+        this.score += touchedGrain * 25 * this.combo;
+        this.combo = Math.min(this.maxCombo, this.combo + 1);
+        this.comboTimer = this.comboDuration;
         this.updateHUD();
       }
 
