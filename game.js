@@ -288,6 +288,7 @@
 
       this.grainNodes = [];
       this.enemies = [];
+      this.collectEffects = [];
       this.setWorld(0);
     }
 
@@ -307,6 +308,7 @@
         return {
           x: 130 + col * 220 + (Math.random() * 50 - 25),
           y: 140 + row * 105 + (Math.random() * 28 - 14),
+          phase: Math.random() * Math.PI * 2,
           collected: false,
         };
       });
@@ -352,6 +354,31 @@
         if (enemy.x < 40 || enemy.x > GAME_WIDTH - 40) enemy.vx *= -1;
         if (enemy.y < 100 || enemy.y > 470) enemy.vy *= -1;
       }
+
+      for (let i = this.collectEffects.length - 1; i >= 0; i--) {
+        const fx = this.collectEffects[i];
+        fx.age += dt;
+        if (fx.age >= fx.duration) {
+          this.collectEffects.splice(i, 1);
+        }
+      }
+    }
+
+    collectByTouch(x, y, touchRadius = 26) {
+      let collectedCount = 0;
+      for (const node of this.grainNodes) {
+        if (node.collected) continue;
+        const bobY = node.y + Math.sin(this.time * 3 + node.phase) * 5;
+        if (Math.hypot(node.x - x, bobY - y) <= touchRadius) {
+          node.collected = true;
+          collectedCount += 1;
+          this.collectEffects.push({ x: node.x, y: bobY, age: 0, duration: 0.55 });
+        }
+      }
+      if (collectedCount > 0 && this.grainNodes.every((n) => n.collected)) {
+        this.spawnGrainNodes(12);
+      }
+      return collectedCount;
     }
 
     checkEnemyCollision(x, y) {
@@ -543,17 +570,39 @@
         ctx.restore();
       }
 
-      // Collectible Grain Nodes
+      // Collectible Grain Nodes with floating & glowing animation
       for (const node of this.grainNodes) {
         if (node.collected) continue;
+        const bobY = node.y + Math.sin(this.time * 3 + node.phase) * 5;
+        const glowPulse = 12 + Math.sin(this.time * 5 + node.phase) * 5;
         ctx.save();
+        ctx.shadowColor = "#ffe08a";
+        ctx.shadowBlur = glowPulse;
         ctx.fillStyle = "#ffe08a";
         ctx.strokeStyle = "#e3b341";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(node.x, node.y, 10, 0, Math.PI * 2);
+        ctx.arc(node.x, bobY, 10, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
+      }
+
+      // Collection ring & +25 floating effects
+      for (const fx of this.collectEffects) {
+        const p = fx.age / fx.duration;
+        const alpha = 1 - p;
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 224, 138, ${alpha})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, 10 + p * 28, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(255, 224, 138, ${alpha})`;
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("+25", fx.x, fx.y - 12 - p * 20);
         ctx.restore();
       }
 
@@ -716,6 +765,13 @@
 
       this.world.update(dt);
       this.periscope.update(dt, this.input);
+
+      const touchedGrain = this.world.collectByTouch(this.periscope.x, this.periscope.y);
+      if (touchedGrain > 0) {
+        this.collectedGrain += touchedGrain;
+        this.score += touchedGrain * 25;
+        this.updateHUD();
+      }
 
       if (this.invulnTimer > 0) {
         this.invulnTimer = Math.max(0, this.invulnTimer - dt);
