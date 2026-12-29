@@ -9,6 +9,7 @@
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
     LEVEL_COMPLETE: "LEVEL_COMPLETE",
+    BOSS_INTRO: "BOSS_INTRO",
     GAME_OVER: "GAME_OVER",
   };
 
@@ -341,6 +342,7 @@
       this.dashParticles = [];
       this.victoryParticles = [];
       this.victoryTimer = 0;
+      this.boss = null;
       this.prism = {
         x: GAME_WIDTH / 2,
         y: GAME_HEIGHT / 2 - 15,
@@ -358,6 +360,24 @@
       this.spawnCrystals(3);
       this.spawnEnemies(this.config.enemyCount, this.config.enemySpeed);
       this.spawnHoppers(this.config.hopperCount);
+      this.spawnBossIfFortress();
+    }
+
+    spawnBossIfFortress() {
+      if (this.worldIndex === 3) {
+        this.boss = {
+          name: "GRANARY GUARDIAN",
+          x: GAME_WIDTH / 2,
+          y: 175,
+          r: 34,
+          hp: 5,
+          maxHp: 5,
+          patternTimer: 0,
+          hitCooldown: 0,
+        };
+      } else {
+        this.boss = null;
+      }
     }
 
     spawnHoppers(count) {
@@ -527,6 +547,23 @@
       if (this.victoryTimer > 0) {
         this.victoryTimer = Math.max(0, this.victoryTimer - dt);
       }
+
+      if (this.boss && this.boss.hp > 0) {
+        this.boss.patternTimer += dt;
+        if (this.boss.hitCooldown > 0) {
+          this.boss.hitCooldown = Math.max(0, this.boss.hitCooldown - dt);
+        }
+        const phase = Math.floor(this.boss.patternTimer / 4) % 2;
+        if (phase === 0) {
+          // Pattern 0: Figure-eight sweep
+          this.boss.x = GAME_WIDTH / 2 + Math.sin(this.boss.patternTimer * 1.4) * 300;
+          this.boss.y = 195 + Math.sin(this.boss.patternTimer * 2.8) * 55;
+        } else {
+          // Pattern 1: Swooping dive patrol
+          this.boss.x = GAME_WIDTH / 2 + Math.cos(this.boss.patternTimer * 1.8) * 260;
+          this.boss.y = 280 + Math.sin(this.boss.patternTimer * 2.2) * 130;
+        }
+      }
     }
 
     spawnVictoryExplosion() {
@@ -642,6 +679,23 @@
         if (Math.hypot(h.x - x, h.y - y) <= h.r + 14) {
           return true;
         }
+      }
+      if (this.boss && this.boss.hp > 0 && Math.hypot(this.boss.x - x, this.boss.y - y) <= this.boss.r + 14) {
+        return true;
+      }
+      return false;
+    }
+
+    damageBossAt(x, y, radius = 48) {
+      if (!this.boss || this.boss.hp <= 0 || this.boss.hitCooldown > 0) return false;
+      if (Math.hypot(this.boss.x - x, this.boss.y - y) <= this.boss.r + radius) {
+        this.boss.hp -= 1;
+        this.boss.hitCooldown = 0.55;
+        this.spawnDamageParticles(this.boss.x, this.boss.y);
+        if (this.boss.hp <= 0) {
+          this.spawnVictoryExplosion();
+        }
+        return true;
       }
       return false;
     }
@@ -1125,6 +1179,50 @@
         ctx.fill();
         ctx.restore();
       }
+
+      // GRANARY GUARDIAN (Final Boss in Golden Fortress)
+      if (this.boss && this.boss.hp > 0) {
+        const b = this.boss;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.shadowColor = b.hitCooldown > 0 ? "#ffffff" : "#ef4444";
+        ctx.shadowBlur = 20;
+
+        // Rotating outer armor ring
+        ctx.save();
+        ctx.rotate(this.time * 2.2);
+        ctx.strokeStyle = "#ffe08a";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Boss chassis
+        ctx.fillStyle = b.hitCooldown > 0 ? "#fca5a5" : "#7f1d1d";
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing core
+        ctx.fillStyle = "#ffe08a";
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Visible Boss Health Bar
+        const barW = 76;
+        const barH = 8;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+        ctx.fillRect(-barW / 2, -b.r - 22, barW, barH);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(-barW / 2 + 1, -b.r - 21, ((barW - 2) * b.hp) / b.maxHp, barH - 2);
+        ctx.restore();
+      }
     }
   }
 
@@ -1166,6 +1264,17 @@
       this.unlockBtn = document.getElementById("unlockNextWorldBtn");
       if (this.unlockBtn) {
         this.unlockBtn.addEventListener("click", () => this.unlockNextWorld());
+      }
+
+      this.bossIntroScreen = document.getElementById("bossIntroScreen");
+      this.beginBossBtn = document.getElementById("beginBossBattleBtn");
+      if (this.beginBossBtn) {
+        this.beginBossBtn.addEventListener("click", () => {
+          if (this.bossIntroScreen) {
+            this.bossIntroScreen.classList.add("is-hidden");
+          }
+          this.state = GameState.PLAYING;
+        });
       }
 
       this.resetStats();
@@ -1233,7 +1342,12 @@
         this.completeScreen.classList.add("is-hidden");
       }
       this.advanceLevel();
-      this.state = GameState.PLAYING;
+      if (this.level === 4 && this.bossIntroScreen) {
+        this.bossIntroScreen.classList.remove("is-hidden");
+        this.state = GameState.BOSS_INTRO;
+      } else {
+        this.state = GameState.PLAYING;
+      }
     }
 
     advanceLevel() {
@@ -1484,6 +1598,16 @@
 
       if (this.periscope.dashTimer > 0) {
         this.world.spawnDashParticle(this.periscope.x, this.periscope.y);
+        if (this.world.damageBossAt(this.periscope.x, this.periscope.y, 48)) {
+          this.score += 200;
+          if (this.world.boss && this.world.boss.hp <= 0) {
+            this.score += 1000;
+            this.playVictorySound();
+          } else {
+            this.playDamageSound();
+          }
+          this.updateHUD();
+        }
       }
 
       if (this.input.wasPressed("Space") || this.input.pointer.clicked) {
