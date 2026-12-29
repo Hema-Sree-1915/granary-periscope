@@ -90,6 +90,19 @@
         scanBtn.addEventListener("pointercancel", releaseScan);
         scanBtn.addEventListener("pointerleave", releaseScan);
       }
+
+      const deliverBtn = document.querySelector('[data-action="deliver"]');
+      if (deliverBtn) {
+        deliverBtn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          this.justPressed.add("Enter");
+          deliverBtn.classList.add("is-active");
+        });
+        const releaseDeliver = () => deliverBtn.classList.remove("is-active");
+        deliverBtn.addEventListener("pointerup", releaseDeliver);
+        deliverBtn.addEventListener("pointercancel", releaseDeliver);
+        deliverBtn.addEventListener("pointerleave", releaseDeliver);
+      }
     }
 
     _updatePointer(e) {
@@ -291,6 +304,7 @@
       this.enemies = [];
       this.collectEffects = [];
       this.crystalParticles = [];
+      this.deliveryEffects = [];
       this.prism = {
         x: GAME_WIDTH / 2,
         y: GAME_HEIGHT / 2 - 15,
@@ -396,6 +410,27 @@
           this.crystalParticles.splice(i, 1);
         }
       }
+
+      for (let i = this.deliveryEffects.length - 1; i >= 0; i--) {
+        const fx = this.deliveryEffects[i];
+        fx.age += dt;
+        if (fx.age >= fx.duration) {
+          this.deliveryEffects.splice(i, 1);
+        }
+      }
+    }
+
+    spawnDeliveryEffect(chuteId, amount) {
+      const chute = this.chutes.find((c) => c.id === chuteId);
+      if (!chute) return;
+      this.deliveryEffects.push({
+        x: chute.x,
+        y: chute.y,
+        color: chute.color,
+        text: `+${amount * 100} DELIVERED!`,
+        age: 0,
+        duration: 0.8,
+      });
     }
 
     collectCrystalsByTouch(x, y, touchRadius = 26) {
@@ -785,6 +820,25 @@
       ctx.stroke();
       ctx.restore();
 
+      // Delivery burst effects
+      for (const fx of this.deliveryEffects) {
+        const p = fx.age / fx.duration;
+        const alpha = 1 - p;
+        ctx.save();
+        ctx.strokeStyle = fx.color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, 42 + p * 45, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 14px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(fx.text, fx.x, fx.y - 48 - p * 22);
+        ctx.restore();
+      }
+
       // Enemies
       for (const enemy of this.enemies) {
         ctx.save();
@@ -987,6 +1041,27 @@
         if (this.lives <= 0) {
           this.state = GameState.GAME_OVER;
           return;
+        }
+      }
+
+      if (this.input.wasPressed("Enter") && this.collectedGrain > 0 && this.world.alignedChuteId) {
+        const chute = this.world.chutes.find((c) => c.id === this.world.alignedChuteId);
+        if (chute && Math.hypot(chute.x - this.periscope.x, chute.y - this.periscope.y) <= 135) {
+          const targetChute = chute.id === "A" ? this.chuteA : this.chuteB;
+          const needed = targetChute.target - targetChute.delivered;
+          const deliveredNow = Math.min(this.collectedGrain, needed);
+
+          if (deliveredNow > 0) {
+            targetChute.delivered += deliveredNow;
+            this.collectedGrain -= deliveredNow;
+            this.score += deliveredNow * 100;
+            this.world.spawnDeliveryEffect(chute.id, deliveredNow);
+            this.updateHUD();
+
+            if (this.chuteA.delivered >= this.chuteA.target && this.chuteB.delivered >= this.chuteB.target) {
+              this.advanceLevel();
+            }
+          }
         }
       }
 

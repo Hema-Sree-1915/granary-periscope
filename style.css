@@ -436,12 +436,21 @@ body {
 }
 
 .scan-btn {
-  padding: 16px 26px;
+  padding: 16px 22px;
   font-size: 0.9rem;
   letter-spacing: 0.12em;
   color: #0b0e13;
   background: linear-gradient(135deg, var(--accent-mint), #5ab893);
   border-color: rgba(130, 210, 175, 0.6);
+}
+
+.deliver-btn {
+  padding: 16px 20px;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  color: #0b0e13;
+  background: linear-gradient(135deg, #ffe08a, #f97316);
+  border-color: rgba(249, 115, 22, 0.6);
 }
 
 @media (max-width: 900px), (pointer: coarse) {
