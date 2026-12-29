@@ -294,8 +294,22 @@
     setWorld(index) {
       this.worldIndex = Math.min(index, WORLDS.length - 1);
       this.config = WORLDS[this.worldIndex];
-      this.spawnGrainNodes(6);
+      this.spawnGrainNodes(12);
       this.spawnEnemies(this.config.enemyCount, this.config.enemySpeed);
+    }
+
+    spawnGrainNodes(count = 12) {
+      const cols = 4;
+      const rows = Math.ceil(count / cols);
+      this.grainNodes = Array.from({ length: count }, (_, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        return {
+          x: 130 + col * 220 + (Math.random() * 50 - 25),
+          y: 140 + row * 105 + (Math.random() * 28 - 14),
+          collected: false,
+        };
+      });
     }
 
     spawnEnemies(count, speed) {
@@ -370,7 +384,7 @@
 
       if (collectedCount > 0) {
         if (this.grainNodes.every((n) => n.collected)) {
-          this.spawnGrainNodes(6);
+          this.spawnGrainNodes(12);
         }
         return { type: "grain", count: collectedCount };
       }
@@ -599,7 +613,7 @@
 
     startAdventure() {
       this.resetStats();
-      this.world.spawnGrainNodes(6);
+      this.world.spawnGrainNodes(12);
       if (this.startScreen) {
         this.startScreen.classList.add("is-hidden");
       }
