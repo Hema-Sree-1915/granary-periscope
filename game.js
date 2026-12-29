@@ -78,17 +78,17 @@
         btn.addEventListener("pointerleave", release);
       }
 
-      const scanBtn = document.querySelector('[data-action="scan"]');
-      if (scanBtn) {
-        scanBtn.addEventListener("pointerdown", (e) => {
+      const boostBtn = document.querySelector('[data-action="boost"]') || document.querySelector('[data-action="scan"]');
+      if (boostBtn) {
+        boostBtn.addEventListener("pointerdown", (e) => {
           e.preventDefault();
           this.justPressed.add("Space");
-          scanBtn.classList.add("is-active");
+          boostBtn.classList.add("is-active");
         });
-        const releaseScan = () => scanBtn.classList.remove("is-active");
-        scanBtn.addEventListener("pointerup", releaseScan);
-        scanBtn.addEventListener("pointercancel", releaseScan);
-        scanBtn.addEventListener("pointerleave", releaseScan);
+        const releaseBoost = () => boostBtn.classList.remove("is-active");
+        boostBtn.addEventListener("pointerup", releaseBoost);
+        boostBtn.addEventListener("pointercancel", releaseBoost);
+        boostBtn.addEventListener("pointerleave", releaseBoost);
       }
 
       const deliverBtn = document.querySelector('[data-action="deliver"]');
@@ -135,25 +135,50 @@
       this.speed = 320;
       this.scanTimer = 0;
       this.scanDuration = 0.35;
+      this.dashTimer = 0;
+      this.dashDuration = 0.22;
+      this.dashCooldownTimer = 0;
+      this.dashCooldown = 1.6;
+      this.dashSpeed = 980;
+      this.dashAngle = 0;
+    }
+
+    triggerDash(angle) {
+      if (this.dashCooldownTimer > 0) return false;
+      this.dashTimer = this.dashDuration;
+      this.dashCooldownTimer = this.dashCooldown;
+      this.dashAngle = angle;
+      this.scanTimer = this.scanDuration;
+      return true;
     }
 
     update(dt, input) {
-      let dx = 0;
-      let dy = 0;
+      if (this.dashCooldownTimer > 0) {
+        this.dashCooldownTimer = Math.max(0, this.dashCooldownTimer - dt);
+      }
 
-      if (input.isDown("ArrowLeft") || input.isDown("KeyA")) dx -= 1;
-      if (input.isDown("ArrowRight") || input.isDown("KeyD")) dx += 1;
-      if (input.isDown("ArrowUp") || input.isDown("KeyW")) dy -= 1;
-      if (input.isDown("ArrowDown") || input.isDown("KeyS")) dy += 1;
+      if (this.dashTimer > 0) {
+        this.dashTimer = Math.max(0, this.dashTimer - dt);
+        this.x += Math.cos(this.dashAngle) * this.dashSpeed * dt;
+        this.y += Math.sin(this.dashAngle) * this.dashSpeed * dt;
+      } else {
+        let dx = 0;
+        let dy = 0;
 
-      if (dx !== 0 || dy !== 0) {
-        const len = Math.hypot(dx, dy);
-        this.x += (dx / len) * this.speed * dt;
-        this.y += (dy / len) * this.speed * dt;
-      } else if (input.pointer.active) {
-        const lerp = 1 - Math.exp(-12 * dt);
-        this.x += (input.pointer.x - this.x) * lerp;
-        this.y += (input.pointer.y - this.y) * lerp;
+        if (input.isDown("ArrowLeft") || input.isDown("KeyA")) dx -= 1;
+        if (input.isDown("ArrowRight") || input.isDown("KeyD")) dx += 1;
+        if (input.isDown("ArrowUp") || input.isDown("KeyW")) dy -= 1;
+        if (input.isDown("ArrowDown") || input.isDown("KeyS")) dy += 1;
+
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy);
+          this.x += (dx / len) * this.speed * dt;
+          this.y += (dy / len) * this.speed * dt;
+        } else if (input.pointer.active) {
+          const lerp = 1 - Math.exp(-12 * dt);
+          this.x += (input.pointer.x - this.x) * lerp;
+          this.y += (input.pointer.y - this.y) * lerp;
+        }
       }
 
       const minX = 48;
@@ -312,6 +337,7 @@
       this.crystalParticles = [];
       this.deliveryEffects = [];
       this.damageParticles = [];
+      this.dashParticles = [];
       this.prism = {
         x: GAME_WIDTH / 2,
         y: GAME_HEIGHT / 2 - 15,
@@ -473,6 +499,28 @@
           this.damageParticles.splice(i, 1);
         }
       }
+
+      for (let i = this.dashParticles.length - 1; i >= 0; i--) {
+        const p = this.dashParticles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.age += dt;
+        if (p.age >= p.duration) {
+          this.dashParticles.splice(i, 1);
+        }
+      }
+    }
+
+    spawnDashParticle(x, y) {
+      this.dashParticles.push({
+        x: x + (Math.random() * 14 - 7),
+        y: y + (Math.random() * 14 - 7),
+        vx: (Math.random() - 0.5) * 40,
+        vy: (Math.random() - 0.5) * 40,
+        r: 3 + Math.random() * 3,
+        age: 0,
+        duration: 0.35,
+      });
     }
 
     spawnDamageParticles(x, y) {
@@ -915,6 +963,19 @@
         ctx.restore();
       }
 
+      // Dash trail particles
+      for (const p of this.dashParticles) {
+        const alpha = 1 - p.age / p.duration;
+        ctx.save();
+        ctx.fillStyle = `rgba(0, 245, 212, ${alpha})`;
+        ctx.shadowColor = "#00f5d4";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Damage burst particles
       for (const p of this.damageParticles) {
         const alpha = 1 - p.age / p.duration;
@@ -1102,6 +1163,30 @@
       if (deliveryBar) deliveryBar.style.width = `${totalPct}%`;
     }
 
+    playDashSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this.audioCtx) {
+          this.audioCtx = new AudioCtx();
+        }
+        const now = this.audioCtx.currentTime;
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.16);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      } catch {
+        // Ignore audio errors when blocked by browser policy
+      }
+    }
+
     playCrystalSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1214,6 +1299,17 @@
             }
           }
         }
+      }
+
+      if (this.input.wasPressed("Space")) {
+        if (this.periscope.triggerDash(this.world.prism.angle)) {
+          this.invulnTimer = Math.max(this.invulnTimer, this.periscope.dashDuration + 0.1);
+          this.playDashSound();
+        }
+      }
+
+      if (this.periscope.dashTimer > 0) {
+        this.world.spawnDashParticle(this.periscope.x, this.periscope.y);
       }
 
       if (this.input.wasPressed("Space") || this.input.pointer.clicked) {
