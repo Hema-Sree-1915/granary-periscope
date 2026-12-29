@@ -282,8 +282,8 @@
       }));
 
       this.chutes = [
-        { id: "A", x: 180, y: 455, radius: 42, label: "CHUTE A", color: "#e3b341" },
-        { id: "B", x: 780, y: 455, radius: 42, label: "CHUTE B", color: "#82d2af" },
+        { id: "A", x: 180, y: 455, radius: 42, label: "CHUTE A", color: "#3b82f6" },
+        { id: "B", x: 780, y: 455, radius: 42, label: "CHUTE B", color: "#f97316" },
       ];
 
       this.grainNodes = [];
@@ -847,8 +847,8 @@
       this.level = 1;
       this.lives = 3;
       this.invulnTimer = 0;
-      this.chuteA = { delivered: 0, target: 5 };
-      this.chuteB = { delivered: 0, target: 5 };
+      this.chuteA = { delivered: 0, target: 6 };
+      this.chuteB = { delivered: 0, target: 6 };
       this.world.setWorld(0);
       this.updateHUD();
     }
@@ -856,9 +856,8 @@
     advanceLevel() {
       this.level += 1;
       this.score += 250;
-      const nextTarget = 5 + (this.level - 1) * 2;
-      this.chuteA = { delivered: 0, target: nextTarget };
-      this.chuteB = { delivered: 0, target: nextTarget };
+      this.chuteA = { delivered: 0, target: 6 };
+      this.chuteB = { delivered: 0, target: 6 };
       this.world.setWorld(this.level - 1);
       this.updateHUD();
     }

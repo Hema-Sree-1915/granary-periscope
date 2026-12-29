@@ -186,13 +186,13 @@ body {
 }
 
 .progress-fill.chute-a {
-  background: linear-gradient(90deg, #d4a843, #ffe08a);
-  box-shadow: 0 0 10px rgba(227, 179, 65, 0.45);
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.55);
 }
 
 .progress-fill.chute-b {
-  background: linear-gradient(90deg, #48a885, #82d2af);
-  box-shadow: 0 0 10px rgba(130, 210, 175, 0.45);
+  background: linear-gradient(90deg, #ea580c, #fb923c);
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.55);
 }
 
 .progress-fill.delivery-total {
