@@ -287,8 +287,10 @@
       ];
 
       this.grainNodes = [];
+      this.crystals = [];
       this.enemies = [];
       this.collectEffects = [];
+      this.crystalParticles = [];
       this.setWorld(0);
     }
 
@@ -296,7 +298,17 @@
       this.worldIndex = Math.min(index, WORLDS.length - 1);
       this.config = WORLDS[this.worldIndex];
       this.spawnGrainNodes(12);
+      this.spawnCrystals(3);
       this.spawnEnemies(this.config.enemyCount, this.config.enemySpeed);
+    }
+
+    spawnCrystals(count = 3) {
+      this.crystals = Array.from({ length: count }, (_, i) => ({
+        x: 200 + i * 280 + (Math.random() * 40 - 20),
+        y: 160 + (i % 2) * 140 + (Math.random() * 30 - 15),
+        phase: Math.random() * Math.PI * 2,
+        collected: false,
+      }));
     }
 
     spawnGrainNodes(count = 12) {
@@ -362,6 +374,42 @@
           this.collectEffects.splice(i, 1);
         }
       }
+
+      for (let i = this.crystalParticles.length - 1; i >= 0; i--) {
+        const p = this.crystalParticles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.age += dt;
+        if (p.age >= p.duration) {
+          this.crystalParticles.splice(i, 1);
+        }
+      }
+    }
+
+    collectCrystalsByTouch(x, y, touchRadius = 26) {
+      let collectedCount = 0;
+      for (const crystal of this.crystals) {
+        if (crystal.collected) continue;
+        const bobY = crystal.y + Math.sin(this.time * 3.5 + crystal.phase) * 6;
+        if (Math.hypot(crystal.x - x, bobY - y) <= touchRadius) {
+          crystal.collected = true;
+          collectedCount += 1;
+          for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2 + Math.random() * 0.3;
+            const spd = 65 + Math.random() * 90;
+            this.crystalParticles.push({
+              x: crystal.x,
+              y: bobY,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              r: 2.5 + Math.random() * 2.5,
+              age: 0,
+              duration: 0.65,
+            });
+          }
+        }
+      }
+      return collectedCount;
     }
 
     collectByTouch(x, y, touchRadius = 26) {
@@ -606,6 +654,41 @@
         ctx.restore();
       }
 
+      // Glowing Purple Energy Crystals
+      for (const crystal of this.crystals) {
+        if (crystal.collected) continue;
+        const bobY = crystal.y + Math.sin(this.time * 3.5 + crystal.phase) * 6;
+        const glow = 14 + Math.sin(this.time * 6 + crystal.phase) * 6;
+        ctx.save();
+        ctx.shadowColor = "#c77dff";
+        ctx.shadowBlur = glow;
+        ctx.fillStyle = "#c77dff";
+        ctx.strokeStyle = "#e0aaff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(crystal.x, bobY - 13);
+        ctx.lineTo(crystal.x + 10, bobY);
+        ctx.lineTo(crystal.x, bobY + 13);
+        ctx.lineTo(crystal.x - 10, bobY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Crystal burst particles
+      for (const p of this.crystalParticles) {
+        const alpha = 1 - p.age / p.duration;
+        ctx.save();
+        ctx.fillStyle = `rgba(199, 125, 255, ${alpha})`;
+        ctx.shadowColor = "#c77dff";
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       for (const mote of this.dustMotes) {
         ctx.fillStyle = `rgba(235, 220, 185, ${mote.alpha})`;
         ctx.beginPath();
@@ -727,6 +810,32 @@
       if (deliveryBar) deliveryBar.style.width = `${totalPct}%`;
     }
 
+    playCrystalSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this.audioCtx) {
+          this.audioCtx = new AudioCtx();
+        }
+        const now = this.audioCtx.currentTime;
+        const notes = [587.33, 880, 1174.66];
+        notes.forEach((freq, idx) => {
+          const osc = this.audioCtx.createOscillator();
+          const gain = this.audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+          gain.gain.setValueAtTime(0.08, now + idx * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.18);
+          osc.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          osc.start(now + idx * 0.055);
+          osc.stop(now + idx * 0.055 + 0.19);
+        });
+      } catch {
+        // Ignore audio errors when blocked by browser policy
+      }
+    }
+
     start() {
       this.lastTime = performance.now();
       const loop = (now) => {
@@ -770,6 +879,14 @@
       if (touchedGrain > 0) {
         this.collectedGrain += touchedGrain;
         this.score += touchedGrain * 25;
+        this.updateHUD();
+      }
+
+      const touchedCrystals = this.world.collectCrystalsByTouch(this.periscope.x, this.periscope.y);
+      if (touchedCrystals > 0) {
+        this.score += touchedCrystals * 150;
+        this.lives += touchedCrystals;
+        this.playCrystalSound();
         this.updateHUD();
       }
 
