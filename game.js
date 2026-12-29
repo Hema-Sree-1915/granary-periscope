@@ -55,6 +55,41 @@
       this.canvas.addEventListener("mouseleave", () => {
         this.pointer.active = false;
       });
+
+      this._bindMobileControls();
+    }
+
+    _bindMobileControls() {
+      const dirButtons = document.querySelectorAll("[data-key]");
+      for (const btn of dirButtons) {
+        const key = btn.getAttribute("data-key");
+        const release = () => {
+          this.keys.delete(key);
+          btn.classList.remove("is-active");
+        };
+
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          this.keys.add(key);
+          btn.classList.add("is-active");
+        });
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("pointerleave", release);
+      }
+
+      const scanBtn = document.querySelector('[data-action="scan"]');
+      if (scanBtn) {
+        scanBtn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          this.justPressed.add("Space");
+          scanBtn.classList.add("is-active");
+        });
+        const releaseScan = () => scanBtn.classList.remove("is-active");
+        scanBtn.addEventListener("pointerup", releaseScan);
+        scanBtn.addEventListener("pointercancel", releaseScan);
+        scanBtn.addEventListener("pointerleave", releaseScan);
+      }
     }
 
     _updatePointer(e) {
