@@ -172,8 +172,9 @@
       this.scanTimer = this.scanDuration;
     }
 
-    render(ctx) {
+    render(ctx, invulnTimer = 0) {
       ctx.save();
+      const isBlinking = invulnTimer > 0 && Math.floor(invulnTimer * 14) % 2 === 0;
 
       ctx.fillStyle = "rgba(7, 10, 14, 0.78)";
       ctx.beginPath();
@@ -181,13 +182,13 @@
       ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, true);
       ctx.fill();
 
-      ctx.strokeStyle = "#5c7089";
+      ctx.strokeStyle = isBlinking ? "#ef4444" : "#5c7089";
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = "rgba(130, 210, 175, 0.45)";
+      ctx.strokeStyle = isBlinking ? "rgba(239, 68, 68, 0.75)" : "rgba(130, 210, 175, 0.45)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.radius * 0.65, 0, Math.PI * 2);
@@ -310,6 +311,7 @@
       this.collectEffects = [];
       this.crystalParticles = [];
       this.deliveryEffects = [];
+      this.damageParticles = [];
       this.prism = {
         x: GAME_WIDTH / 2,
         y: GAME_HEIGHT / 2 - 15,
@@ -460,6 +462,32 @@
         if (fx.age >= fx.duration) {
           this.deliveryEffects.splice(i, 1);
         }
+      }
+
+      for (let i = this.damageParticles.length - 1; i >= 0; i--) {
+        const p = this.damageParticles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.age += dt;
+        if (p.age >= p.duration) {
+          this.damageParticles.splice(i, 1);
+        }
+      }
+    }
+
+    spawnDamageParticles(x, y) {
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2 + Math.random() * 0.3;
+        const spd = 80 + Math.random() * 110;
+        this.damageParticles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 2.5 + Math.random() * 2.5,
+          age: 0,
+          duration: 0.55,
+        });
       }
     }
 
@@ -887,6 +915,19 @@
         ctx.restore();
       }
 
+      // Damage burst particles
+      for (const p of this.damageParticles) {
+        const alpha = 1 - p.age / p.duration;
+        ctx.save();
+        ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Red Mechanical Guards
       for (const enemy of this.enemies) {
         ctx.save();
@@ -1146,6 +1187,7 @@
       } else if (this.world.checkEnemyCollision(this.periscope.x, this.periscope.y)) {
         this.lives = Math.max(0, this.lives - 1);
         this.invulnTimer = 1.25;
+        this.world.spawnDamageParticles(this.periscope.x, this.periscope.y);
         this.updateHUD();
         if (this.lives <= 0) {
           this.state = GameState.GAME_OVER;
@@ -1210,7 +1252,7 @@
       ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
       this.world.render(ctx);
-      this.periscope.render(ctx);
+      this.periscope.render(ctx, this.invulnTimer);
 
       // World banner
       ctx.save();
