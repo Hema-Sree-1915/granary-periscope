@@ -297,6 +297,7 @@
         angle: -Math.PI / 2,
         rotationSpeed: 2.4,
       };
+      this.alignedChuteId = null;
       this.setWorld(0);
     }
 
@@ -359,6 +360,7 @@
         if (input.isDown("KeyQ")) this.prism.angle -= this.prism.rotationSpeed * dt;
         if (input.isDown("KeyE")) this.prism.angle += this.prism.rotationSpeed * dt;
       }
+      this.alignedChuteId = this.getAlignedChute();
       for (const mote of this.dustMotes) {
         mote.x += mote.vx * dt;
         mote.y += mote.vy * dt;
@@ -446,6 +448,22 @@
         }
       }
       return false;
+    }
+
+    getAlignedChute() {
+      const dx = Math.cos(this.prism.angle);
+      const dy = Math.sin(this.prism.angle);
+      for (const chute of this.chutes) {
+        const vx = chute.x - this.prism.x;
+        const vy = chute.y - this.prism.y;
+        const proj = vx * dx + vy * dy;
+        if (proj <= 0) continue;
+        const perpDist = Math.abs(vx * dy - vy * dx);
+        if (perpDist <= chute.radius * 0.85) {
+          return chute.id;
+        }
+      }
+      return null;
     }
 
     interactAt(x, y, radius) {
@@ -612,19 +630,24 @@
 
       // Delivery Chutes A & B
       for (const chute of this.chutes) {
+        const isAligned = this.alignedChuteId === chute.id;
         ctx.save();
-        ctx.strokeStyle = chute.color;
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isAligned ? "#00f5d4" : chute.color;
+        ctx.lineWidth = isAligned ? 4 : 2.5;
+        if (isAligned) {
+          ctx.shadowColor = "#00f5d4";
+          ctx.shadowBlur = 16;
+        }
         ctx.fillStyle = "rgba(15, 20, 28, 0.85)";
         ctx.beginPath();
         ctx.arc(chute.x, chute.y, chute.radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = chute.color;
+        ctx.fillStyle = isAligned ? "#00f5d4" : chute.color;
         ctx.font = "700 12px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(chute.label, chute.x, chute.y + 4);
+        ctx.fillText(isAligned ? `${chute.label} [LOCKED]` : chute.label, chute.x, chute.y + 4);
         ctx.restore();
       }
 
@@ -715,23 +738,34 @@
       const bx = px + Math.cos(ang) * beamLen;
       const by = py + Math.sin(ang) * beamLen;
 
-      // Laser beam glow
-      ctx.strokeStyle = "rgba(0, 245, 212, 0.28)";
-      ctx.lineWidth = 10;
+      // Laser beam glow & animated energy pulse
+      const aligned = Boolean(this.alignedChuteId);
+      ctx.strokeStyle = aligned ? "rgba(0, 245, 212, 0.42)" : "rgba(0, 245, 212, 0.25)";
+      ctx.lineWidth = aligned ? 13 : 10;
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(bx, by);
       ctx.stroke();
 
-      // Laser beam core
-      ctx.strokeStyle = "#00f5d4";
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = aligned ? "#ffffff" : "#00f5d4";
+      ctx.lineWidth = aligned ? 3.5 : 2.5;
       ctx.shadowColor = "#00f5d4";
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = aligned ? 20 : 14;
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(bx, by);
       ctx.stroke();
+
+      // Animated energy pulses along the laser beam
+      ctx.setLineDash([12, 22]);
+      ctx.lineDashOffset = -(this.time * 180);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
       // Rotating prism body
       ctx.translate(px, py);
@@ -959,7 +993,11 @@
 
       if (this.input.wasPressed("Space") || this.input.pointer.clicked) {
         this.periscope.triggerScan();
-        const result = this.world.interactAt(this.periscope.x, this.periscope.y, this.periscope.radius);
+        let result = this.world.interactAt(this.periscope.x, this.periscope.y, this.periscope.radius);
+
+        if (result.type !== "chute" && this.world.alignedChuteId && this.collectedGrain > 0) {
+          result = { type: "chute", chuteId: this.world.alignedChuteId };
+        }
 
         if (result.type === "grain") {
           this.collectedGrain += result.count;
