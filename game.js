@@ -8,6 +8,7 @@
     TITLE: "TITLE",
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
+    GAME_OVER: "GAME_OVER",
   };
 
   class InputManager {
@@ -122,28 +123,24 @@
     render(ctx) {
       ctx.save();
 
-      // Darken area outside the periscope lens
       ctx.fillStyle = "rgba(7, 10, 14, 0.78)";
       ctx.beginPath();
       ctx.rect(0, 0, GAME_WIDTH, GAME_HEIGHT);
       ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, true);
       ctx.fill();
 
-      // Lens rim
       ctx.strokeStyle = "#5c7089";
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Inner reticle ring
       ctx.strokeStyle = "rgba(130, 210, 175, 0.45)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.radius * 0.65, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Crosshairs
       const gap = 14;
       const arm = this.radius * 0.85;
       ctx.beginPath();
@@ -157,13 +154,11 @@
       ctx.lineTo(this.x, this.y + arm);
       ctx.stroke();
 
-      // Center dot
       ctx.fillStyle = "#82d2af";
       ctx.beginPath();
       ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Scan pulse effect
       if (this.scanTimer > 0) {
         const progress = 1 - this.scanTimer / this.scanDuration;
         ctx.strokeStyle = `rgba(130, 210, 175, ${1 - progress})`;
@@ -188,13 +183,21 @@
         alpha: 0.2 + Math.random() * 0.45,
       }));
 
-      this.markers = [
-        { x: 210, y: 240, label: "SILO A", scanned: false },
-        { x: 480, y: 195, label: "LOFT B", scanned: false },
-        { x: 750, y: 280, label: "HOPPER C", scanned: false },
-        { x: 340, y: 410, label: "BIN D", scanned: false },
-        { x: 640, y: 430, label: "CHUTE E", scanned: false },
+      this.chutes = [
+        { id: "A", x: 180, y: 455, radius: 42, label: "CHUTE A", color: "#e3b341" },
+        { id: "B", x: 780, y: 455, radius: 42, label: "CHUTE B", color: "#82d2af" },
       ];
+
+      this.grainNodes = [];
+      this.spawnGrainNodes(6);
+    }
+
+    spawnGrainNodes(count) {
+      this.grainNodes = Array.from({ length: count }, (_, i) => ({
+        x: 160 + ((i * 135) % 640) + (Math.random() * 40 - 20),
+        y: 150 + (i % 3) * 85 + (Math.random() * 30 - 15),
+        collected: false,
+      }));
     }
 
     update(dt) {
@@ -210,19 +213,36 @@
       }
     }
 
-    scanAt(x, y, radius) {
-      let newlyScanned = 0;
-      for (const marker of this.markers) {
-        if (!marker.scanned && Math.hypot(marker.x - x, marker.y - y) <= radius * 0.65) {
-          marker.scanned = true;
-          newlyScanned += 1;
+    interactAt(x, y, radius) {
+      const scanRadius = radius * 0.65;
+
+      // Check delivery chutes first
+      for (const chute of this.chutes) {
+        if (Math.hypot(chute.x - x, chute.y - y) <= scanRadius) {
+          return { type: "chute", chuteId: chute.id };
         }
       }
-      return newlyScanned;
+
+      // Check collectible grain nodes
+      let collectedCount = 0;
+      for (const node of this.grainNodes) {
+        if (!node.collected && Math.hypot(node.x - x, node.y - y) <= scanRadius) {
+          node.collected = true;
+          collectedCount += 1;
+        }
+      }
+
+      if (collectedCount > 0) {
+        if (this.grainNodes.every((n) => n.collected)) {
+          this.spawnGrainNodes(6);
+        }
+        return { type: "grain", count: collectedCount };
+      }
+
+      return { type: "none" };
     }
 
     render(ctx) {
-      // Granary interior backdrop gradient
       const bg = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
       bg.addColorStop(0, "#19202b");
       bg.addColorStop(0.65, "#232a33");
@@ -230,40 +250,52 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
-      // Structural beams / rafters
       ctx.fillStyle = "#12161d";
       for (let x = 80; x < GAME_WIDTH; x += 200) {
         ctx.fillRect(x, 0, 22, GAME_HEIGHT);
       }
       ctx.fillRect(0, 90, GAME_WIDTH, 16);
 
-      // Grain silos / storage silhouettes
       ctx.fillStyle = "#2b323c";
       ctx.fillRect(140, 170, 140, 320);
       ctx.fillRect(410, 130, 140, 360);
       ctx.fillRect(680, 190, 140, 300);
 
-      // Floor
       ctx.fillStyle = "#101318";
       ctx.fillRect(0, 490, GAME_WIDTH, 80);
 
-      // Inspection markers
-      for (const marker of this.markers) {
+      // Delivery Chutes A & B
+      for (const chute of this.chutes) {
         ctx.save();
-        ctx.strokeStyle = marker.scanned ? "#82d2af" : "#e3b341";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = chute.color;
+        ctx.lineWidth = 2.5;
+        ctx.fillStyle = "rgba(15, 20, 28, 0.85)";
         ctx.beginPath();
-        ctx.arc(marker.x, marker.y, 16, 0, Math.PI * 2);
+        ctx.arc(chute.x, chute.y, chute.radius, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = marker.scanned ? "#82d2af" : "#e3b341";
-        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillStyle = chute.color;
+        ctx.font = "700 12px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(marker.label, marker.x, marker.y - 22);
+        ctx.fillText(chute.label, chute.x, chute.y + 4);
         ctx.restore();
       }
 
-      // Floating grain dust motes
+      // Collectible Grain Nodes
+      for (const node of this.grainNodes) {
+        if (node.collected) continue;
+        ctx.save();
+        ctx.fillStyle = "#ffe08a";
+        ctx.strokeStyle = "#e3b341";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       for (const mote of this.dustMotes) {
         ctx.fillStyle = `rgba(235, 220, 185, ${mote.alpha})`;
         ctx.beginPath();
@@ -281,9 +313,94 @@
       this.world = new GranaryWorld();
       this.periscope = new Periscope();
       this.state = GameState.TITLE;
-      this.score = 0;
       this.lastTime = 0;
       this.fps = 60;
+
+      this.hudElements = {
+        grain: document.getElementById("hud-grain"),
+        score: document.getElementById("hud-score"),
+        level: document.getElementById("hud-level"),
+        lives: document.getElementById("hud-lives"),
+        chuteAText: document.getElementById("hud-chute-a-text"),
+        chuteABar: document.getElementById("hud-chute-a-bar"),
+        chuteBText: document.getElementById("hud-chute-b-text"),
+        chuteBBar: document.getElementById("hud-chute-b-bar"),
+        deliveryText: document.getElementById("hud-delivery-text"),
+        deliveryBar: document.getElementById("hud-delivery-bar"),
+      };
+
+      this.startScreen = document.getElementById("startScreen");
+      this.startBtn = document.getElementById("startAdventureBtn");
+      if (this.startBtn) {
+        this.startBtn.addEventListener("click", () => this.startAdventure());
+      }
+
+      this.resetStats();
+    }
+
+    startAdventure() {
+      this.resetStats();
+      this.world.spawnGrainNodes(6);
+      if (this.startScreen) {
+        this.startScreen.classList.add("is-hidden");
+      }
+      this.state = GameState.PLAYING;
+    }
+
+    resetStats() {
+      this.collectedGrain = 0;
+      this.score = 0;
+      this.level = 1;
+      this.lives = 3;
+      this.chuteA = { delivered: 0, target: 5 };
+      this.chuteB = { delivered: 0, target: 5 };
+      this.updateHUD();
+    }
+
+    advanceLevel() {
+      this.level += 1;
+      this.score += 250;
+      const nextTarget = 5 + (this.level - 1) * 2;
+      this.chuteA = { delivered: 0, target: nextTarget };
+      this.chuteB = { delivered: 0, target: nextTarget };
+      this.world.spawnGrainNodes(6);
+      this.updateHUD();
+    }
+
+    updateHUD() {
+      const {
+        grain,
+        score,
+        level,
+        lives,
+        chuteAText,
+        chuteABar,
+        chuteBText,
+        chuteBBar,
+        deliveryText,
+        deliveryBar,
+      } = this.hudElements;
+
+      if (grain) grain.textContent = String(this.collectedGrain);
+      if (score) score.textContent = String(this.score);
+      if (level) level.textContent = String(this.level);
+      if (lives) lives.textContent = String(this.lives);
+
+      const chuteAPct = Math.min(100, Math.round((this.chuteA.delivered / this.chuteA.target) * 100));
+      const chuteBPct = Math.min(100, Math.round((this.chuteB.delivered / this.chuteB.target) * 100));
+
+      if (chuteAText) chuteAText.textContent = `${this.chuteA.delivered} / ${this.chuteA.target}`;
+      if (chuteABar) chuteABar.style.width = `${chuteAPct}%`;
+
+      if (chuteBText) chuteBText.textContent = `${this.chuteB.delivered} / ${this.chuteB.target}`;
+      if (chuteBBar) chuteBBar.style.width = `${chuteBPct}%`;
+
+      const totalDelivered = this.chuteA.delivered + this.chuteB.delivered;
+      const totalTarget = this.chuteA.target + this.chuteB.target;
+      const totalPct = totalTarget > 0 ? Math.min(100, Math.round((totalDelivered / totalTarget) * 100)) : 0;
+
+      if (deliveryText) deliveryText.textContent = `${totalPct}%`;
+      if (deliveryBar) deliveryBar.style.width = `${totalPct}%`;
     }
 
     start() {
@@ -306,10 +423,10 @@
     }
 
     update(dt) {
-      if (this.state === GameState.TITLE) {
+      if (this.state === GameState.TITLE || this.state === GameState.GAME_OVER) {
         this.world.update(dt);
         if (this.input.wasPressed("Enter") || this.input.wasPressed("Space") || this.input.pointer.clicked) {
-          this.state = GameState.PLAYING;
+          this.startAdventure();
         }
         return;
       }
@@ -327,7 +444,28 @@
 
       if (this.input.wasPressed("Space") || this.input.pointer.clicked) {
         this.periscope.triggerScan();
-        this.score += this.world.scanAt(this.periscope.x, this.periscope.y, this.periscope.radius);
+        const result = this.world.interactAt(this.periscope.x, this.periscope.y, this.periscope.radius);
+
+        if (result.type === "grain") {
+          this.collectedGrain += result.count;
+          this.score += result.count * 25;
+          this.updateHUD();
+        } else if (result.type === "chute" && this.collectedGrain > 0) {
+          const targetChute = result.chuteId === "A" ? this.chuteA : this.chuteB;
+          const needed = targetChute.target - targetChute.delivered;
+          const deliveredNow = Math.min(this.collectedGrain, needed);
+
+          if (deliveredNow > 0) {
+            targetChute.delivered += deliveredNow;
+            this.collectedGrain -= deliveredNow;
+            this.score += deliveredNow * 100;
+            this.updateHUD();
+
+            if (this.chuteA.delivered >= this.chuteA.target && this.chuteB.delivered >= this.chuteB.target) {
+              this.advanceLevel();
+            }
+          }
+        }
       }
     }
 
@@ -337,36 +475,12 @@
 
       this.world.render(ctx);
       this.periscope.render(ctx);
-      this._renderHUD(ctx);
 
-      if (this.state === GameState.TITLE) {
-        this._renderOverlay(ctx, "GRANARY PERISCOPE", "Press SPACE, ENTER, or Click to Start");
-      } else if (this.state === GameState.PAUSED) {
+      if (this.state === GameState.PAUSED) {
         this._renderOverlay(ctx, "PAUSED", "Press P or ESC to Resume");
+      } else if (this.state === GameState.GAME_OVER) {
+        this._renderOverlay(ctx, "GAME OVER", "Press SPACE, ENTER, or Click to Restart");
       }
-    }
-
-    _renderHUD(ctx) {
-      ctx.save();
-      ctx.fillStyle = "rgba(11, 14, 19, 0.72)";
-      ctx.fillRect(14, 14, 240, 56);
-      ctx.strokeStyle = "#2a3444";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(14, 14, 240, 56);
-
-      ctx.fillStyle = "#e6edf3";
-      ctx.font = "700 14px system-ui, sans-serif";
-      ctx.fillText("GRANARY PERISCOPE", 26, 36);
-
-      ctx.fillStyle = "#82d2af";
-      ctx.font = "500 12px system-ui, sans-serif";
-      ctx.fillText(`SCANNED: ${this.score} / ${this.world.markers.length}`, 26, 56);
-
-      ctx.fillStyle = "rgba(230, 237, 243, 0.6)";
-      ctx.font = "500 12px monospace";
-      ctx.textAlign = "right";
-      ctx.fillText(`FPS ${this.fps}`, GAME_WIDTH - 18, 30);
-      ctx.restore();
     }
 
     _renderOverlay(ctx, title, subtitle) {

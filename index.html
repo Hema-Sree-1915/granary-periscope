@@ -21,9 +21,77 @@
       </div>
     </header>
 
+    <section class="hud-panel" aria-label="Game HUD">
+      <div class="hud-stat">
+        <span class="hud-label">Collected Grain</span>
+        <span class="hud-value" id="hud-grain">0</span>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label">Score</span>
+        <span class="hud-value" id="hud-score">0</span>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label">Level</span>
+        <span class="hud-value" id="hud-level">1</span>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label">Lives</span>
+        <span class="hud-value hud-lives" id="hud-lives">3</span>
+      </div>
+
+      <div class="hud-progress-group">
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="hud-label">Chute A</span>
+            <span class="progress-text" id="hud-chute-a-text">0 / 5</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill chute-a" id="hud-chute-a-bar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="hud-label">Chute B</span>
+            <span class="progress-text" id="hud-chute-b-text">0 / 5</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill chute-b" id="hud-chute-b-bar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="progress-item progress-total">
+          <div class="progress-header">
+            <span class="hud-label">Delivery Progress</span>
+            <span class="progress-text" id="hud-delivery-text">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill delivery-total" id="hud-delivery-bar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <main class="game-stage">
       <div class="canvas-frame">
         <canvas id="gameCanvas" width="960" height="570" aria-label="Granary Periscope Game Canvas"></canvas>
+        <div class="start-screen" id="startScreen" role="dialog" aria-labelledby="startTitle">
+          <div class="start-glow-orb orb-left" aria-hidden="true"></div>
+          <div class="start-glow-orb orb-right" aria-hidden="true"></div>
+          <div class="start-content">
+            <span class="edition-badge">LEGENDARY EDITION</span>
+            <h2 class="start-title" id="startTitle">GRANARY PERISCOPE</h2>
+            <p class="start-description">
+              Peer through the brass optical periscope into the shadowed granary depths.
+              Gather golden grain, route every harvest to Chutes A &amp; B, and master each
+              escalating shift before your reserves run dry.
+            </p>
+            <button type="button" class="start-btn" id="startAdventureBtn">
+              <span class="start-btn-glow" aria-hidden="true"></span>
+              START ADVENTURE
+            </button>
+          </div>
+        </div>
       </div>
     </main>
 

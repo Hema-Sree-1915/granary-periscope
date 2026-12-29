@@ -104,6 +104,105 @@ body {
   box-shadow: 0 0 10px var(--accent-mint);
 }
 
+/* Game HUD */
+.hud-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(110px, 1fr)) 2.2fr;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  align-items: center;
+}
+
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  background: rgba(11, 14, 19, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+}
+
+.hud-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.hud-value {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--gold-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-lives {
+  color: var(--accent-mint);
+}
+
+.hud-progress-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.progress-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.progress-text {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.progress-fill.chute-a {
+  background: linear-gradient(90deg, #d4a843, #ffe08a);
+  box-shadow: 0 0 10px rgba(227, 179, 65, 0.45);
+}
+
+.progress-fill.chute-b {
+  background: linear-gradient(90deg, #48a885, #82d2af);
+  box-shadow: 0 0 10px rgba(130, 210, 175, 0.45);
+}
+
+.progress-fill.delivery-total {
+  background: linear-gradient(90deg, #e3b341, #82d2af);
+  box-shadow: 0 0 10px rgba(130, 210, 175, 0.35);
+}
+
 /* Game Stage & Stylish Glowing Canvas Border */
 .game-stage {
   display: flex;
@@ -113,6 +212,7 @@ body {
 }
 
 .canvas-frame {
+  position: relative;
   width: 100%;
   max-width: 960px;
   padding: 4px;
@@ -121,6 +221,129 @@ body {
   box-shadow:
     0 0 32px rgba(227, 179, 65, 0.16),
     0 18px 48px rgba(0, 0, 0, 0.75);
+}
+
+/* Legendary Edition Start Screen */
+.start-screen {
+  position: absolute;
+  inset: 4px;
+  border-radius: 9px;
+  background: radial-gradient(circle at 50% 35%, rgba(28, 36, 50, 0.92), rgba(7, 9, 13, 0.97));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  z-index: 5;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.start-screen.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.start-glow-orb {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  filter: blur(55px);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: orbFloat 6s ease-in-out infinite alternate;
+}
+
+.orb-left {
+  top: -60px;
+  left: -40px;
+  background: var(--gold-mid);
+}
+
+.orb-right {
+  bottom: -70px;
+  right: -40px;
+  background: var(--accent-mint);
+  animation-delay: 1.5s;
+}
+
+.start-content {
+  position: relative;
+  max-width: 560px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.edition-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: var(--gold-light);
+  background: rgba(227, 179, 65, 0.14);
+  border: 1px solid rgba(227, 179, 65, 0.45);
+  border-radius: 999px;
+  box-shadow: 0 0 18px rgba(227, 179, 65, 0.25);
+}
+
+.start-title {
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  background: linear-gradient(135deg, #fff2bf 0%, var(--gold-mid) 50%, var(--gold-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 20px rgba(227, 179, 65, 0.4));
+}
+
+.start-description {
+  font-size: clamp(0.88rem, 1.8vw, 1rem);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.start-btn {
+  position: relative;
+  margin-top: 8px;
+  padding: 14px 34px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #0b0e13;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold-mid));
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow:
+    0 0 24px rgba(227, 179, 65, 0.45),
+    0 8px 20px rgba(0, 0, 0, 0.5);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.start-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    0 0 34px rgba(255, 224, 138, 0.65),
+    0 12px 26px rgba(0, 0, 0, 0.6);
+}
+
+.start-btn:active {
+  transform: translateY(0) scale(0.99);
+}
+
+@keyframes orbFloat {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    transform: translate(18px, 14px) scale(1.12);
+  }
 }
 
 #gameCanvas {
@@ -181,6 +404,16 @@ kbd {
   border-radius: 4px;
 }
 
+@media (max-width: 900px) {
+  .hud-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hud-progress-group {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 720px) {
   .app-layout {
     padding: 12px;
@@ -189,6 +422,10 @@ kbd {
 
   .site-header {
     padding: 12px 14px;
+  }
+
+  .hud-progress-group {
+    grid-template-columns: 1fr;
   }
 
   .info-sections {
