@@ -382,25 +382,11 @@
       const cfg = this.config;
       const t = this.time;
 
-      // Colourful multi-stop gradient sky/backdrop
-      const bg = ctx.createLinearGradient(0, 0, GAME_WIDTH * 0.25, GAME_HEIGHT);
-      if (cfg.theme === "harvest") {
-        bg.addColorStop(0, "#2e1c0a");
-        bg.addColorStop(0.5, "#543211");
-        bg.addColorStop(1, "#1a1006");
-      } else if (cfg.theme === "mechanical") {
-        bg.addColorStop(0, "#0f1b2e");
-        bg.addColorStop(0.55, "#1f3454");
-        bg.addColorStop(1, "#101622");
-      } else if (cfg.theme === "neon") {
-        bg.addColorStop(0, "#1a0836");
-        bg.addColorStop(0.5, "#3b1168");
-        bg.addColorStop(1, "#091a2e");
-      } else {
-        bg.addColorStop(0, "#241018");
-        bg.addColorStop(0.5, "#422710");
-        bg.addColorStop(1, "#120b06");
-      }
+      // Black and white gradient backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+      bg.addColorStop(0, "#000000");
+      bg.addColorStop(0.65, "#262626");
+      bg.addColorStop(1, "#ffffff");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
